@@ -36,6 +36,7 @@
     "venv",
     "lefthook",
     "textlint",
-    "textlintcache"
+    "textlintcache",
+    "pipefail"
   ]
 }
