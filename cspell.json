@@ -6,7 +6,13 @@
   ],
   "ignorePaths": [
     ".git",
-    ".gitignore"
+    ".gitignore",
+    ".standards/state.json",
+    ".standards/lock.json",
+    ".standards/tasks.standards.toml",
+    ".standards/gitignore.local",
+    ".standards/vendor/**",
+    ".standards/release/**"
   ],
   "words": [
     "hoge",
@@ -27,6 +33,9 @@
     "SSIA",
     "Takeru",
     "tqer",
-    "venv"
+    "venv",
+    "lefthook",
+    "textlint",
+    "textlintcache"
   ]
 }

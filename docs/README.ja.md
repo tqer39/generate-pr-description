@@ -79,7 +79,7 @@ jobs:
 - **`@v2`** — メジャーバージョン 2 の最新安定版（推奨）
 - **`@v2.0.1`** — 特定バージョン
 
-リリースは手動の `Release` ワークフロー（`workflow_dispatch`）で作成されます。
+リリースは `main` で `mise run release -- vX.Y.Z` を実行して公開します。tag を push した後、その tag の上で `Release` ワークフローを起動し、GitHub Release の作成と大版の tag（`v2`）の付け替えを行います。
 
 ## 貢献方法
 

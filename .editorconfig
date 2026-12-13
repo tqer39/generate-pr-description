@@ -1,7 +1,26 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.go]
+indent_style = tab
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.py]
+indent_size = 4
+
+# リポジトリ固有の設定
 # see http://editorconfig.org
 
 # EditorConfig helps maintain consistent coding styles for multiple developers working on the same project across various editors and IDEs.
-root = true
 
 # Unix-style newlines with a newline ending every file
 [*]

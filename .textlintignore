@@ -2,7 +2,7 @@
 .git/
 .github/
 .gitignore
-.pre-commit-config.yaml
+lefthook.yml
 .textlintcache
 .yamllint.yml
 cspell.json

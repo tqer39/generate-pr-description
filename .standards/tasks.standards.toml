@@ -1,0 +1,51 @@
+[bootstrap]
+run = "uv sync --locked --project ."
+
+[lint]
+run = "uv run --locked --project . ruff check ."
+
+[format]
+run = "uv run --locked --project . ruff format ."
+
+["format:check"]
+run = "uv run --locked --project . ruff format --check ."
+
+[test]
+run = "uv run --locked --project . pytest ."
+
+[build]
+run = "uv build --project . --out-dir dist"
+
+[check]
+depends = ["standards:check", "lint", "format:check", "test", "build"]
+
+["standards:check"]
+run = "dev-standards check"
+
+["standards:plan"]
+run = "dev-standards plan"
+
+["standards:verify"]
+run = "dev-standards verify"
+
+["standards:version"]
+description = "ロックに記録した dev-standards の適用版を表示"
+run = """{% set lock = read_json(path='.standards/lock.json') %}{% if lock.version is matching(pat="^[0-9]+[.][0-9]+[.][0-9]+$") %}echo "dev-standards 適用版: {{ lock.version }}"{% else %}exit 2{% endif %}"""
+
+[release]
+description = "main の HEAD を検証して tag と GitHub Release を作る（.standards/repository.yml の release）"
+usage = '''
+arg "<version>" help="公開する版（vX.Y.Z）"
+flag "--dry-run" help="確認だけを行い、tag と Release を作らない"
+'''
+shell = "bash -c"
+env.RELEASE_CI_WORKFLOW = "ci.yml"
+env.RELEASE_CI_JOB = "workflow-result"
+env.RELEASE_VERSION_CMD = "git show \"$1:pyproject.toml\" | sed -n 's/^version = \"\\(.*\\)\"$/\\1/p' | head -n 1"
+env.RELEASE_PUBLISH_CMD = "bash .standards/release/release-dispatch.sh \"$1\" \"$3\" release.yml"
+env.RELEASE_VERIFY_CMD = "major=\"${1%%.*}\"; a=\"$(gh api \"repos/${GH_REPO}/commits/$1\" --jq .sha)\"; b=\"$(gh api \"repos/${GH_REPO}/commits/${major}\" --jq .sha)\"; [ \"$a\" = \"$b\" ] || { echo \"release: ${major} が $1 と同じコミットを指していない（$1=$a、${major}=$b）\" >&2; exit 1; }; echo \"release: ${major} と $1 は $a を指す\""
+run = '''
+args=("${usage_version?}")
+if [ "${usage_dry_run:-false}" = true ]; then args+=(--dry-run); fi
+bash .standards/release/release.sh "${args[@]}"
+'''

@@ -1,6 +1,8 @@
 ---
 name: Release
 
+# mise run release（.standards/release/release.sh）が vX.Y.Z の tag を push し、
+# その tag の上でこのワークフローを起動する。ここでは tag を作らない。
 on:
   workflow_dispatch:
 
@@ -15,48 +17,50 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          fetch-depth: 0 # 全タグを取得するために必要
 
-      - name: Determine version
+      - name: Verify tag
         id: version
+        env:
+          REF: ${{ github.ref }}
         run: |
-          # pyproject.toml からバージョンを取得（信頼源）
-          VERSION=$(grep '^version = ' pyproject.toml | head -1 | sed 's/version = "\(.*\)"/\1/')
+          if ! [[ "${REF}" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::vX.Y.Z の tag の上で起動する（mise run release -- vX.Y.Z）: ${REF}"
+            exit 1
+          fi
+          TAG="${REF#refs/tags/}"
+          VERSION="${TAG#v}"
 
-          # SemVer フォーマット検証
-          if ! echo "${VERSION}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::pyproject.toml のバージョンが無効です: ${VERSION}"
+          # pyproject.toml の版が tag と一致すること
+          PYPROJECT_VERSION=$(grep '^version = ' pyproject.toml | head -1 | sed 's/version = "\(.*\)"/\1/')
+          if [ "${PYPROJECT_VERSION}" != "${VERSION}" ]; then
+            echo "::error::pyproject.toml の版 (${PYPROJECT_VERSION}) が tag ${TAG} と一致しない"
             exit 1
           fi
 
-          # 重複タグチェック
-          if git tag -l "v${VERSION}" | grep -q .; then
-            echo "::error::タグ v${VERSION} は既に存在します。pyproject.toml のバージョンを更新してください。"
+          # 起動後に tag が付け替えられていないこと（origin の tag が GITHUB_SHA を指す軽量 tag であること）
+          TAG_SHA=$(git ls-remote --tags origin "refs/tags/${TAG}" | awk '{ print $1 }')
+          if [ "${TAG_SHA}" != "${GITHUB_SHA}" ]; then
+            echo "::error::origin の tag ${TAG} (${TAG_SHA:-なし}) が起動したコミット ${GITHUB_SHA} と一致しない"
             exit 1
           fi
 
-          MAJOR_VERSION=$(echo "${VERSION}" | cut -d. -f1)
-
-          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
-          echo "major=${MAJOR_VERSION}" >> "${GITHUB_OUTPUT}"
-          echo "リリースバージョン: v${VERSION}"
-
-      - name: Create tag
-        run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          git tag "v${VERSION}"
-          git push origin "v${VERSION}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "major=$(echo "${VERSION}" | cut -d. -f1)" >> "${GITHUB_OUTPUT}"
+          echo "リリース: ${TAG} (${GITHUB_SHA})"
 
       - name: Create GitHub Release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
-          gh release create "v${VERSION}" --generate-notes --title "v${VERSION}"
+          # 再実行では作成済みの Release をそのまま使う
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "GitHub Release ${TAG} は作成済み"
+          else
+            gh release create "${TAG}" --verify-tag --generate-notes --title "${TAG}"
+          fi
 
       - name: Update major version tag
-        run: |
-          MAJOR="${{ steps.version.outputs.major }}"
-          git tag -f "v${MAJOR}"
-          git push -f origin "v${MAJOR}"
+        env:
+          MAJOR: ${{ steps.version.outputs.major }}
+        run: git push -f origin "${GITHUB_SHA}:refs/tags/v${MAJOR}"

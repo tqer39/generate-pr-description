@@ -6,4 +6,20 @@
   "ignorePaths": [
     ".python-version", // pre-commit が Python 3.13.0 に対応していないため
   ],
+  "packageRules": [
+    {
+      "description": "dev-standards の生成物は state.json と照合されるので、直接は更新しない",
+      "matchFileNames": [
+        "mise.toml",
+      ],
+      "enabled": false,
+    },
+    {
+      "description": "正本の更新後に plan と apply で生成物の再生成が必要なので、自動マージしない",
+      "matchFileNames": [
+        ".standards/mise.project.toml",
+      ],
+      "automerge": false,
+    },
+  ],
 }

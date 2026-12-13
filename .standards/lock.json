@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "repository": "tqer39/dev-standards",
+  "version": "0.4.54",
+  "bundleSha256": "e1071600c40194fb8aeab71e7f7524ba22b07c2f5782a4f891d70c4bcf406105",
+  "gitignoreSha256": "f0898d70dc2f664094d8ed9a216645fec0f47e4e959942e15c0f50b5a79b48d3",
+  "gitignoreUrl": "https://www.toptal.com/developers/gitignore/api/python,linux,macos,windows",
+  "goVersion": "",
+  "pythonVersion": "3.13.18",
+  "uvVersion": "0.13.8"
+}

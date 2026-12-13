@@ -79,7 +79,7 @@ This project follows [Semantic Versioning](https://semver.org/). You can referen
 - **`@v2`** — Latest stable release within major version 2 (recommended)
 - **`@v2.0.1`** — Specific version
 
-Releases are created via the manual `Release` workflow (`workflow_dispatch`).
+Releases are published with `mise run release -- vX.Y.Z` on `main`. It pushes the tag and then runs the `Release` workflow on that tag, which creates the GitHub Release and moves the major tag (`v2`).
 
 ## Contribution
 
