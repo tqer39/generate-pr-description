@@ -6,8 +6,10 @@ name: Release
 on:
   workflow_dispatch:
 
+# 大版の tag を付け替えるので、版が違う実行も直列にする
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -62,5 +64,14 @@ jobs:
 
       - name: Update major version tag
         env:
+          TAG: ${{ steps.version.outputs.tag }}
           MAJOR: ${{ steps.version.outputs.major }}
-        run: git push -f origin "${GITHUB_SHA}:refs/tags/v${MAJOR}"
+        run: |
+          # 古い版の再実行で大版の tag を巻き戻さない。同じ大版の最新の tag のときだけ付け替える
+          LATEST=$(git ls-remote --tags --refs origin | awk '{ print $2 }' |
+            sed -n "s#^refs/tags/\(v${MAJOR}\.[0-9]*\.[0-9]*\)\$#\1#p" | sort -V | tail -n 1)
+          if [ "${LATEST}" != "${TAG}" ]; then
+            echo "::warning::${TAG} は v${MAJOR} の最新（${LATEST}）ではないので、v${MAJOR} を付け替えない"
+            exit 0
+          fi
+          git push -f origin "${GITHUB_SHA}:refs/tags/v${MAJOR}"

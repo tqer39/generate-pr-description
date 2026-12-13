@@ -42,6 +42,6 @@
     "ciJob": "workflow-result",
     "versionCommand": "git show \"$1:pyproject.toml\" | sed -n 's/^version = \"\\(.*\\)\"$/\\1/p' | head -n 1",
     "publishCommand": "bash .standards/release/release-dispatch.sh \"$1\" \"$3\" release.yml",
-    "verifyCommand": "major=\"${1%%.*}\"; a=\"$(gh api \"repos/${GH_REPO}/commits/$1\" --jq .sha)\"; b=\"$(gh api \"repos/${GH_REPO}/commits/${major}\" --jq .sha)\"; [ \"$a\" = \"$b\" ] || { echo \"release: ${major} が $1 と同じコミットを指していない（$1=$a、${major}=$b）\" >&2; exit 1; }; echo \"release: ${major} と $1 は $a を指す\""
+    "verifyCommand": "set -euo pipefail; major=\"${1%%.*}\"; a=\"$(gh api \"repos/${GH_REPO}/commits/$1\" --jq .sha)\"; b=\"$(gh api \"repos/${GH_REPO}/commits/${major}\" --jq .sha)\"; if [ -z \"$a\" ] || [ \"$a\" != \"$b\" ]; then echo \"release: ${major} が $1 と同じコミットを指していない（$1=${a:-なし}、${major}=${b:-なし}）。gh workflow run release.yml --ref $1 で大版の tag の付け替えをやり直す\" >&2; exit 1; fi; echo \"release: ${major} と $1 は $a を指す\""
   }
 }
