@@ -67,6 +67,7 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           MAJOR: ${{ steps.version.outputs.major }}
         run: |
+          set -euo pipefail
           # 古い版の再実行で大版の tag を巻き戻さない。同じ大版の最新の tag のときだけ付け替える
           LATEST=$(git ls-remote --tags --refs origin | awk '{ print $2 }' |
             sed -n "s#^refs/tags/\(v${MAJOR}\.[0-9]*\.[0-9]*\)\$#\1#p" | sort -V | tail -n 1)
