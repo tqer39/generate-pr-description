@@ -1,6 +1,6 @@
 [tools]
 python = "3.13.18"
 uv = "0.13.8"
-node = "24.22.3"
+node = "24.23.0"
 lefthook = "2.3.2"
 actionlint = "1.7.12"
