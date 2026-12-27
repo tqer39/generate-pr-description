@@ -69,7 +69,7 @@ pre-commit:
       run: actionlint {staged_files}
     renovate-config-validator:
       glob: "renovate.json5"
-      run: npx --yes --package=renovate@43.110.16 -- renovate-config-validator {staged_files}
+      run: npx --yes --package=renovate@45.32.0 -- renovate-config-validator {staged_files}
     ruff:
       glob: "*.{py,pyi}"
       run: uvx ruff@0.15.11 check --force-exclude --fix {staged_files}
