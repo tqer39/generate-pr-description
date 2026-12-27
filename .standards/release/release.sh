@@ -20,6 +20,8 @@
 #   GH_REPO                GitHub のリポジトリ（owner/name）。空なら origin から決める。
 #                          指定したときも origin と同じリポジトリでなければ止まる。
 #   RELEASE_VERIFY_CMD     公開後に tag（$1）を受けて利用先からの取得を確かめるコマンド。空なら省く。
+#                          Release が作成済みの再開でも実行し、失敗すれば RELEASE_PUBLISH_CMD をもう一度呼ぶ。
+#                          そのため RELEASE_PUBLISH_CMD は、Release が作成済みでも残りの手順を流せるようにする。
 #   RELEASE_PUBLISH_CMD と RELEASE_VERIFY_CMD には、確かめたリポジトリを GH_REPO として渡す。
 #
 # macOS 標準の Bash 3.2 でも動かす。Bash 3.2 は UTF-8 の locale で、$name の直後の
@@ -217,6 +219,9 @@ if ${dry_run}; then
   state="$(release_state)"
   if [ "${state}" = published ]; then
     info "dry-run: GitHub Release ${tag} は作成済み"
+    if [ -n "${verify_cmd}" ] && [ -n "${publish_cmd}" ]; then
+      info "dry-run: 公開後の確認（RELEASE_VERIFY_CMD）を実行し、失敗すれば公開（RELEASE_PUBLISH_CMD）をもう一度呼ぶ"
+    fi
   else
     info "dry-run: GitHub Release ${tag} を作る"
   fi
@@ -240,10 +245,9 @@ fi
 
 # 差し替えたコマンドの gh も、確かめたリポジトリを操作するようにする。
 export GH_REPO="${repo}"
-state="$(release_state)"
-if [ "${state}" = published ]; then
-  info "GitHub Release ${tag} は作成済み"
-else
+
+publish() {
+  local previous
   previous="$(version_tags | awk -v t="${tag}" '$0 == t { print prev; exit } { prev = $0 }')"
   if [ -n "${publish_cmd}" ]; then
     bash -c "${publish_cmd}" release "${tag}" "${previous}" "${target}"
@@ -252,10 +256,36 @@ else
   fi
   state="$(release_state)"
   [ "${state}" = published ] || fail "GitHub Release ${tag} を確認できない。作成を待ってから再実行する"
-  info "GitHub Release ${tag} を作った"
-fi
+}
 
-if [ -n "${verify_cmd}" ]; then
-  bash -c "${verify_cmd}" release "${tag}"
+verify() {
+  [ -z "${verify_cmd}" ] || bash -c "${verify_cmd}" release "${tag}"
+}
+
+# 公開の確認が失敗したときの案内。再実行すれば、確認が失敗する間は公開をもう一度呼ぶ。
+verify_or_fail() {
+  verify && return 0
+  if [ -n "${publish_cmd}" ]; then
+    fail "公開後の確認（RELEASE_VERIFY_CMD）が失敗した。原因を直すか反映を待ってから、同じ版で再実行する（mise run release -- ${tag}）。再実行では、確認が失敗する間は公開（RELEASE_PUBLISH_CMD）をもう一度呼ぶ"
+  fi
+  fail "公開後の確認（RELEASE_VERIFY_CMD）が失敗した。原因を直すか反映を待ってから、同じ版で再実行する（mise run release -- ${tag}）"
+}
+
+state="$(release_state)"
+if [ "${state}" = published ]; then
+  info "GitHub Release ${tag} は作成済み"
+  # Release を作った後で公開の手順が失敗した版を、公開済みとして終えない。確認が通れば公開を呼ばない。
+  # 公開をもう一度呼んでも、tag は付け替えず、確かめたコミットの tag の上で動かす。
+  if ! verify; then
+    [ -n "${publish_cmd}" ] ||
+      fail "公開後の確認（RELEASE_VERIFY_CMD）が失敗した。既定の公開（gh release create）は作成済みの Release をやり直せないので、GitHub で直してから再実行する"
+    info "公開後の確認が失敗した。公開（RELEASE_PUBLISH_CMD）をもう一度呼んで、残りの手順を流す"
+    publish
+    verify_or_fail
+  fi
+else
+  publish
+  info "GitHub Release ${tag} を作った"
+  verify_or_fail
 fi
 info "${tag} の公開を確かめた"
